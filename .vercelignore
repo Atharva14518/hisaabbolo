@@ -1,5 +1,4 @@
 .env*
-site/
 .git/
 .next/
 node_modules/
