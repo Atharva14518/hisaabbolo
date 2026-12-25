@@ -18,3 +18,16 @@ Translation is part of the core flow. Count a language only after testing both c
 ## Development
 
 Keep the server credential in an ignored local environment file. The tracked example contains only the variable name. Use fictional customers in demos.
+
+### Run the microphone milestone
+
+Use Node.js 22 LTS or later. From the project root:
+
+```sh
+npm ci
+npm run dev
+```
+
+Open http://localhost:3000, tap **Record entry**, allow the microphone, say the sample sentence, then tap **Stop recording**. Play the clip and discard it. Reloading drops the temporary recording. This milestone uses local browser audio only.
+
+For a production check, run `npm run build` followed by `npm start`. For phone testing, import this repository into Vercel as a Next.js project, deploy the main branch and open its HTTPS URL. This microphone test requires no environment variables.
