@@ -8,6 +8,7 @@
     "start": "next start"
   },
   "dependencies": {
+    "@echogarden/espeak-ng-emscripten": "^0.3.5",
     "@supabase/supabase-js": "^2.121.0",
     "lucide-react": "^1.96.0",
     "next": "^16.5.3",

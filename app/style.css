@@ -776,3 +776,142 @@ dialog small {
     font-size: 1.4rem;
   }
 }
+.quicktools {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+.quicktools button {
+  justify-content: flex-start;
+  text-align: left;
+}
+.quicktools svg {
+  width: 18px;
+  color: var(--green);
+}
+.workpanel {
+  padding: 22px;
+  margin: 16px 0;
+}
+.workpanel h2 {
+  margin-bottom: 10px;
+}
+.workpanel p {
+  margin: 10px 0;
+  color: var(--mute);
+}
+.workpanel pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #f1f3e9;
+  padding: 16px;
+  border-radius: 8px;
+  line-height: 1.8;
+  font-size: 0.95rem;
+}
+.workpanel label,
+fieldset label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.89rem;
+  font-weight: 600;
+  min-width: 0;
+}
+.workpanel input,
+.workpanel select {
+  width: 100%;
+}
+.workpanel small,
+.workrow small {
+  display: block;
+}
+.formgrid,
+.bookgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.workrow,
+fieldset {
+  margin: 14px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.sourcephoto {
+  width: 100%;
+  height: auto;
+}
+.paper {
+  background: repeating-linear-gradient(#fcf5d9 0 33px, #b9bab1 34px);
+  padding: 25px 18px;
+  border-left: 4px solid #b75d3c;
+}
+.paper p {
+  line-height: 34px;
+  margin: 0;
+}
+.bookgrid fieldset {
+  margin: 0 0 12px;
+}
+.bookgrid fieldset > label,
+.bookgrid fieldset > button {
+  margin: 6px 0;
+}
+.workpanel audio {
+  max-width: 100%;
+}
+aside {
+  overflow-y: auto;
+}
+.tile.opening,
+.tile.cashsale,
+.tile.withdrawal {
+  background: #ece9db;
+}
+@media (max-width: 750px) {
+  .workpanel {
+    padding: 15px;
+  }
+  .quicktools {
+    gap: 5px;
+  }
+  .quicktools button {
+    font-size: 0.77rem;
+    padding: 0.6rem;
+    flex-wrap: wrap;
+  }
+  .bookgrid,
+  .formgrid {
+    grid-template-columns: 1fr;
+  }
+  .quicktools button svg {
+    width: 15px;
+  }
+  .workpanel fieldset {
+    min-width: 0;
+  }
+}
+.headcontrols {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.headcontrols select {
+  font-size: 0.82rem;
+  padding: 5px;
+  max-width: 97px;
+}
+@media (max-width: 420px) {
+  .crumb {
+    gap: 4px;
+  }
+  .headcontrols {
+    gap: 4px;
+  }
+  .headcontrols select {
+    max-width: 80px;
+  }
+}

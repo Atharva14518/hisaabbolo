@@ -25,6 +25,10 @@ import {
   Check,
   SlidersHorizontal,
   RotateCcw,
+  BellRing,
+  NotebookTabs,
+  Inbox,
+  Wallet,
 } from "lucide-react";
 import {
   labels,
@@ -36,10 +40,26 @@ import {
   demoRows,
   stats,
   validAmount,
+  customerType,
+  dateKey,
 } from "../lib/ledger.mjs";
 
 import { openLedger, cloudStorage } from "../lib/repository.mjs";
+import {
+  Language,
+  CustomerTools,
+  Followups,
+  CashCheck,
+  Batch,
+  Notebook,
+  Drafts,
+} from "./counter/Tools";
+import { words, control } from "../lib/languages.mjs";
+import { confirmRows, matches, reminder } from "../lib/counter.mjs";
 const icons = {
+  opening: BookMarked,
+  cashsale: Wallet,
+  withdrawal: ArrowUpRight,
   udhaar: ArrowUpRight,
   payment: ArrowDownLeft,
   expense: ShoppingBag,
@@ -49,6 +69,9 @@ const pages = [
   ["Transactions", BookOpen],
   ["Customers", UsersRound],
   ["Day summary", ChartNoAxesColumn],
+  ["Follow-ups", BellRing],
+  ["Notebook", NotebookTabs],
+  ["Drafts", Inbox],
 ];
 const clock = (d) =>
   new Date(d).toLocaleTimeString("en-IN", {
@@ -127,6 +150,14 @@ export default function Counter() {
     [busy, setBusy] = useState(false),
     [recording, setRecording] = useState(false),
     [details, setDetails] = useState("");
+  const [meta, setMeta] = useState({ profiles: {}, drawers: {} }),
+    [batch, setBatch] = useState([]),
+    [reason, setReason] = useState(""),
+    [uiLang, setUiLang] = useState("en-IN");
+  const correction = useRef(null);
+  const w = words(lang),
+    ui = words(uiLang),
+    tr = (name) => control(uiLang, name);
   const repository = useRef(null),
     writing = useRef(false),
     recordEpoch = useRef(0);
@@ -139,11 +170,17 @@ export default function Counter() {
   const pending = people.filter((p) => p.cents > 0);
   useEffect(() => {
     let active = true;
+    if ("serviceWorker" in navigator && process.env.NODE_ENV === "production")
+      navigator.serviceWorker.register("/ledger-sw.js").catch(() => {});
     openLedger()
       .then((repo) => {
         if (active) {
           repository.current = repo;
-          setRows(repo.entries);
+          const settings = repo.entries.find(
+            (r) => r.id === "workspace-settings",
+          );
+          if (settings) setMeta(settings.data);
+          setRows(repo.entries.filter((r) => r.id !== "workspace-settings"));
           setReady(true);
         }
       })
@@ -171,11 +208,17 @@ export default function Counter() {
       clearTimeout(timer.current);
     };
   }, []);
-  async function persist(next) {
+  async function persist(next, nextMeta = meta) {
     if (!repository.current || writing.current) return false;
     writing.current = true;
     try {
-      await repository.current.save(next);
+      await repository.current.save(
+        Object.keys(nextMeta.profiles).length ||
+          Object.keys(nextMeta.drawers).length
+          ? [...next, { id: "workspace-settings", data: nextMeta }]
+          : next,
+      );
+      setMeta(nextMeta);
       setRows(next);
       return true;
     } catch (e) {
@@ -185,17 +228,52 @@ export default function Counter() {
       writing.current = false;
     }
   }
+  async function profile(key, v) {
+    return persist(rows, { ...meta, profiles: { ...meta.profiles, [key]: v } });
+  }
+  function reviewBatch(items) {
+    close();
+    setBatch(
+      items.map((r) => {
+        const options = matches(r.customer_name, people, meta.profiles);
+        return options.length === 1
+          ? { ...r, customer_name: options[0].name }
+          : r;
+      }),
+    );
+    setModal("batch");
+  }
+  async function commitGroup(items, dismiss = true) {
+    try {
+      const prepared = items.map((r) => ({
+        ...r,
+        date: r.date || new Date().toISOString(),
+        tender: ["cashsale", "withdrawal"].includes(r.type) ? "cash" : r.tender,
+      }));
+      if (await persist(confirmRows(rows, prepared))) {
+        if (dismiss) close();
+        setMsg("Confirmed entries saved to the ledger.");
+        return true;
+      }
+    } catch (e) {
+      setMsg(e.message);
+    }
+    return false;
+  }
   function stopAudio() {
     epoch.current++;
     audio.current?.pause();
     window.speechSynthesis?.cancel();
   }
   function close() {
+    cancelRecord();
     stopAudio();
     setModal("");
     setBusy(false);
     setTranslated("");
     setDetails("");
+    setReason("");
+    correction.current = null;
   }
   function cancelRecord() {
     recordEpoch.current++;
@@ -223,8 +301,9 @@ export default function Counter() {
     setModal("edit");
   }
   useEffect(() => {
-    if (live) {
+    {
       try {
+        setUiLang(localStorage.getItem("hisaabbolo-ui-language") || "en-IN");
         const saved = localStorage.getItem("hisaabbolo-language");
         if (Object.hasOwn(langs, saved)) setLang(saved);
       } catch {}
@@ -233,13 +312,18 @@ export default function Counter() {
   const selectedVoices = voices.filter((v) =>
     v.lang.toLowerCase().startsWith(lang.slice(0, 2)),
   );
-  async function localize(english, hindi, speak = true, demoClip = false) {
+  async function localize(
+    english,
+    hindi,
+    speak = true,
+    demoClip = false,
+    language = lang,
+  ) {
     stopAudio();
     const id = epoch.current;
     try {
       const line = live
-        ? (await api({ action: "translate", text: english, language: lang }))
-            .text
+        ? (await api({ action: "translate", text: english, language })).text
         : hindi;
       if (epoch.current !== id) return;
       setTranslated(line);
@@ -247,7 +331,7 @@ export default function Counter() {
       if (live || demoClip) {
         const src = live
           ? "data:audio/wav;base64," +
-            (await api({ action: "speak", text: line, language: lang })).audio
+            (await api({ action: "speak", text: line, language })).audio
           : "/demo-confirmation.mp3";
         if (epoch.current !== id) return;
         audio.current = new Audio(src);
@@ -257,18 +341,40 @@ export default function Counter() {
         utter.voice = selectedVoices[0];
         utter.lang = lang;
         window.speechSynthesis.speak(utter);
-      } else
-        setMsg(
-          "Hindi voice unavailable on this device. Read the confirmation below.",
-        );
+      } else {
+        const res = await fetch("/api/demo-speech", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: line, language }),
+        });
+        if (!res.ok) throw Error();
+        const src = URL.createObjectURL(await res.blob());
+        if (epoch.current !== id) {
+          URL.revokeObjectURL(src);
+          return;
+        }
+        audio.current = new Audio(src);
+        audio.current.onended = () => URL.revokeObjectURL(src);
+        await audio.current.play();
+      }
     } catch {
-      if (epoch.current === id)
+      if (epoch.current === id) {
+        setTranslated(hindi);
         setMsg(
-          "Audio or translation unavailable. Check the written details and try replay.",
+          "Audio or translation unavailable. Showing the local wording for review.",
         );
+      }
     }
   }
   function confirmEntry(entry) {
+    const options = matches(entry.customer_name, people, meta.profiles);
+    if (customerType(entry.type) && options.length > 1) {
+      setDraft(entry);
+      setModal("chooseName");
+      return;
+    }
+    if (options.length === 1)
+      entry = { ...entry, customer_name: options[0].name };
     setDraft(entry);
     setModal("confirm");
     setTranslated("");
@@ -277,14 +383,13 @@ export default function Counter() {
       t = entry.type;
     localize(
       n + " " + labels[t] + ", " + a + " rupees. Is this correct?",
-      n +
-        " " +
-        a +
-        " रुपये " +
-        { udhaar: "उधार दिए", payment: "भुगतान मिला", expense: "खर्च हुए" }[t] +
-        "। सही है?",
+      n + " " + money(Number(a)) + " · " + w[t] + ". " + w.check,
       true,
-      !live && n === "Ramesh" && Number(a) === 500 && t === "udhaar",
+      !live &&
+        lang === "hi-IN" &&
+        n === "Ramesh" &&
+        Number(a) === 500 &&
+        t === "udhaar",
     );
   }
   function summarize() {
@@ -302,17 +407,37 @@ export default function Counter() {
         money(totals.expense) +
         ". Pending: " +
         (top || "none"),
-      "आज उधार " +
-        money(totals.udhaar) +
-        ", भुगतान " +
-        money(totals.payment) +
-        ", खर्च " +
-        money(totals.expense) +
-        "। बाकी: " +
-        (top || "शून्य"),
+      [
+        w.udhaar + " " + money(totals.udhaar),
+        w.payment + " " + money(totals.payment),
+        w.expense + " " + money(totals.expense),
+        w.closing + " " + (top || money(0)),
+      ].join(". "),
     ];
   }
   function result(entry) {
+    if (entry.entries) {
+      reviewBatch(
+        entry.entries.map((r) => ({
+          ...r,
+          transcript: entry.transcript,
+          fictional: entry.fictional,
+        })),
+      );
+      return;
+    }
+    const options = matches(entry.customer_name, people, meta.profiles);
+    if (entry.type === "query" && options.length > 1) {
+      nav("Customers");
+      setMsg("Choose the matching customer to view the balance.");
+      return;
+    }
+    if (options.length > 1 && !["summary", "query"].includes(entry.type)) {
+      reviewBatch([entry]);
+      return;
+    }
+    if (options.length === 1)
+      entry = { ...entry, customer_name: options[0].name };
     if (entry.needs_clarification) {
       if (["query", "summary"].includes(entry.type)) {
         setModal("");
@@ -346,11 +471,7 @@ export default function Counter() {
         .map((row) => labels[row.type] + " " + money(row.amount_inr))
         .join(", ");
       const recentHindi = recent
-        .map(
-          (row) =>
-            (row.type === "udhaar" ? "उधार " : "भुगतान ") +
-            money(row.amount_inr),
-        )
+        .map((row) => w[row.type] + " " + money(row.amount_inr))
         .join(", ");
       localize(
         p.name +
@@ -362,23 +483,25 @@ export default function Counter() {
         p.name +
           " " +
           money(Math.abs(p.cents / 100)) +
-          (p.cents < 0 ? " अग्रिम।" : " बाकी।") +
-          " हाल की एंट्री: " +
+          " " +
+          w[p.cents < 0 ? "advance" : "closing"] +
+          ". " +
           recentHindi,
       );
       return;
     }
     confirmEntry(entry);
   }
-  async function record() {
+  async function record(fix = null) {
     if (recording) {
       recorder.current?.stop();
       return;
     }
     if (!live) {
-      setModal("samples");
+      setModal(fix?.type ? "correctDemo" : "samples");
       return;
     }
+    correction.current = fix?.type ? fix : null;
     const current = ++recordEpoch.current;
     let stream;
     try {
@@ -411,12 +534,35 @@ export default function Counter() {
           );
           ({ transcript } = await api(form));
           if (current !== recordEpoch.current) return;
-          const entry = await api({ action: "extract", text: transcript });
+          const prior = correction.current;
+          const entry = await api({
+            action: "extract",
+            text: prior
+              ? JSON.stringify({
+                  original: {
+                    type: prior.type,
+                    customer_name: prior.customer_name,
+                    amount_inr: prior.amount_inr,
+                  },
+                  spoken_correction: transcript,
+                })
+              : transcript,
+          });
           if (current !== recordEpoch.current) return;
-          result({ ...entry, transcript });
+          result(
+            prior
+              ? {
+                  ...prior,
+                  ...entry,
+                  transcript: prior.transcript,
+                  correctionTranscript: transcript,
+                  previousAmount: prior.amount_inr,
+                }
+              : { ...entry, transcript },
+          );
         } catch (e) {
           if (current === recordEpoch.current) {
-            manual({ transcript });
+            manual(correction.current || { transcript });
             setDetails(e.message);
           }
         } finally {
@@ -432,7 +578,7 @@ export default function Counter() {
     } catch {
       stream?.getTracks().forEach((t) => t.stop());
       setBusy(false);
-      manual();
+      manual(fix?.type ? fix : {});
       setDetails(
         "Microphone unavailable. Allow microphone access or enter the details here.",
       );
@@ -444,13 +590,60 @@ export default function Counter() {
       id: draft.id || crypto.randomUUID(),
       date: draft.date || new Date().toISOString(),
       amount_inr: Number(draft.amount_inr),
-      customer_name: draft.type === "expense" ? "" : draft.customer_name.trim(),
+      customer_name: customerType(draft.type) ? draft.customer_name.trim() : "",
+      tender: ["withdrawal", "cashsale"].includes(draft.type)
+        ? "cash"
+        : draft.tender,
     };
-    const existing = rows.some((r) => r.id === row.id);
+    const before = rows.find((r) => r.id === row.id);
+    const existing = Boolean(before);
+    if (existing) {
+      if (!reason.trim()) {
+        setMsg("Enter a correction reason.");
+        return;
+      }
+      row.history = [
+        ...(before.history || []),
+        {
+          at: new Date().toISOString(),
+          reason,
+          previous: {
+            type: before.type,
+            customer_name: before.customer_name,
+            amount_inr: before.amount_inr,
+            tender: before.tender,
+            note: before.note,
+            transcript: before.transcript,
+          },
+        },
+      ];
+    }
     const next = existing
       ? rows.map((r) => (r.id === row.id ? row : r))
       : [row, ...rows];
-    if (await persist(next)) {
+    let nextMeta = meta;
+    if (row.followupKey && row.type === "payment" && !existing) {
+      const f = meta.profiles[row.followupKey];
+      const remaining =
+        Math.max(
+          0,
+          Math.round(Number(f.promise || 0) * 100) -
+            Math.round(row.amount_inr * 100),
+        ) / 100;
+      nextMeta = {
+        ...meta,
+        profiles: {
+          ...meta.profiles,
+          [row.followupKey]: {
+            ...f,
+            due: remaining ? f.due : "",
+            promise: remaining || "",
+            status: remaining ? "Part paid" : "Paid",
+          },
+        },
+      };
+    }
+    if (await persist(next, nextMeta)) {
       close();
       setMsg("Entry saved. Your ledger is up to date.");
     }
@@ -496,9 +689,10 @@ export default function Counter() {
                 <Icon size={19} />
               </span>
               <span className="ename">
-                <strong>{r.customer_name || r.note || "Shop expense"}</strong>
+                <strong>{r.customer_name || r.note || labels[r.type]}</strong>
                 <small>
-                  {labels[r.type]} · {clock(r.date)}
+                  {uiLang === "en-IN" ? labels[r.type] : ui[r.type]} ·{" "}
+                  {clock(r.date)}
                 </small>
               </span>
               <b className={"amount " + r.type}>{money(r.amount_inr)}</b>
@@ -566,7 +760,7 @@ export default function Counter() {
               onClick={() => nav(n)}
             >
               <I size={19} />
-              {n}
+              {ui[n] || n}
             </button>
           ))}
         </nav>
@@ -613,10 +807,32 @@ export default function Counter() {
             <BookMarked size={17} /> Workspace <span>/</span>
             <b>{page}</b>
           </div>
-          <button className="mode" onClick={() => setModal("settings")}>
-            <span />
-            {live ? "Sarvam connected" : "Demo mode"}
-          </button>
+          <div className="headcontrols">
+            <select
+              aria-label="App language"
+              value={uiLang}
+              onChange={(e) => {
+                const v = e.target.value;
+                setUiLang(v);
+                localStorage.setItem("hisaabbolo-ui-language", v);
+                if (v !== "en-IN") {
+                  setLang(v);
+                  localStorage.setItem("hisaabbolo-language", v);
+                }
+              }}
+            >
+              <option value="en-IN">English</option>
+              {Object.entries(langs).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+            <button className="mode" onClick={() => setModal("settings")}>
+              <span />
+              {live ? "Sarvam connected" : "Demo mode"}
+            </button>
+          </div>
         </header>
         <div className="content">
           <div className="pageHead">
@@ -629,8 +845,10 @@ export default function Counter() {
                 {person
                   ? person.name
                   : page === "Counter"
-                    ? "Dukaan counter"
-                    : page}
+                    ? uiLang === "en-IN"
+                      ? "Dukaan counter"
+                      : ui.Counter
+                    : ui[page] || page}
               </h1>
             </div>
             <button
@@ -639,7 +857,7 @@ export default function Counter() {
               onClick={() => manual()}
             >
               <Plus size={18} />
-              Add entry
+              {tr("Add entry")}
             </button>
           </div>
           {msg && (
@@ -653,6 +871,26 @@ export default function Counter() {
                 <X size={16} />
               </button>
             </div>
+          )}
+          {page === "Follow-ups" && (
+            <Followups
+              people={people}
+              profiles={meta.profiles}
+              update={profile}
+              manual={manual}
+              open={openPerson}
+            />
+          )}
+          {page === "Notebook" && (
+            <Notebook
+              live={live}
+              lang={lang}
+              commit={commitGroup}
+              rows={rows}
+            />
+          )}
+          {page === "Drafts" && (
+            <Drafts live={live} api={api} rows={rows} review={reviewBatch} />
           )}
           {page === "Counter" && (
             <>
@@ -669,15 +907,15 @@ export default function Counter() {
                     Check the details before you save.
                   </p>
                   <div className="heroActions">
-                    <button onClick={record} disabled={!ready || busy}>
+                    <button onClick={() => record()} disabled={!ready || busy}>
                       {recording ? <Square size={17} /> : <Mic size={18} />}{" "}
                       {recording
                         ? "Stop recording"
                         : busy
                           ? "Processing…"
                           : live
-                            ? "Record entry"
-                            : "Try voice demo"}
+                            ? tr("Record entry")
+                            : tr("Try voice demo")}
                     </button>
                     {recording || busy ? (
                       <button onClick={cancelRecord}>
@@ -687,15 +925,39 @@ export default function Counter() {
                     ) : (
                       <button onClick={() => manual()}>
                         <Keyboard size={18} />
-                        Type instead
+                        {tr("Type instead")}
                       </button>
                     )}
                   </div>
                 </div>
                 <LedgerArt />
               </section>
+              <div className="quicktools">
+                <button onClick={() => nav("Follow-ups")}>
+                  <BellRing />
+                  Follow-ups today{" "}
+                  <b>
+                    {
+                      people.filter(
+                        (p) =>
+                          p.cents > 0 &&
+                          meta.profiles[p.key]?.due &&
+                          meta.profiles[p.key].due <= dateKey(Date.now()),
+                      ).length
+                    }
+                  </b>
+                </button>
+                <button onClick={() => nav("Notebook")}>
+                  <NotebookTabs />
+                  Import notebook
+                </button>
+                <button onClick={() => nav("Drafts")}>
+                  <Inbox />
+                  Offline drafts
+                </button>
+              </div>
               <div className="sectionTitle">
-                <h2>Today’s overview</h2>
+                <h2>{tr("Today’s overview")}</h2>
                 {sample && <span className="sample">Fictional demo data</span>}
               </div>
               <div className="metrics">
@@ -712,7 +974,7 @@ export default function Counter() {
               <div className="columns">
                 <section className="panel">
                   <div className="panelhead">
-                    <h2>Recent entries</h2>
+                    <h2>{tr("Recent entries")}</h2>
                     <button
                       className="link"
                       onClick={() => nav("Transactions")}
@@ -724,7 +986,7 @@ export default function Counter() {
                 </section>
                 <section className="panel">
                   <div className="panelhead">
-                    <h2>Pending balances</h2>
+                    <h2>{tr("Pending balances")}</h2>
                     <UsersRound size={18} />
                   </div>
                   {customerList(pending.slice(0, 4))}
@@ -802,18 +1064,14 @@ export default function Counter() {
                       onClick={() => {
                         setModal("reminder");
                         setTranslated("");
+                        const target =
+                          meta.profiles[person.key]?.language || lang;
                         localize(
-                          "Hello " +
-                            person.name +
-                            ", your pending balance is " +
-                            money(person.cents / 100) +
-                            ". Please pay when convenient. Thank you.",
-                          "नमस्ते " +
-                            person.name +
-                            " जी, आपका " +
-                            money(person.cents / 100) +
-                            " बाकी है। सुविधा होने पर दे दीजिए। धन्यवाद।",
+                          reminder(person.name, person.cents / 100, "en-IN"),
+                          reminder(person.name, person.cents / 100, target),
                           false,
+                          false,
+                          target,
                         );
                       }}
                     >
@@ -823,6 +1081,15 @@ export default function Counter() {
                   )}
                 </div>
               </section>
+              <CustomerTools
+                key={person.key}
+                person={person}
+                rows={rows}
+                profile={meta.profiles[person.key] || {}}
+                save={(v) => profile(person.key, v)}
+                lang={lang}
+                copy={copy}
+              />
               <section className="panel">
                 <div className="panelhead">
                   <h2>Customer history</h2>
@@ -839,6 +1106,19 @@ export default function Counter() {
           )}
           {page === "Day summary" && (
             <>
+              <CashCheck
+                live={live}
+                api={api}
+                rows={rows}
+                manual={manual}
+                saved={meta.drawers[dateKey(Date.now())]}
+                save={(v) =>
+                  persist(rows, {
+                    ...meta,
+                    drawers: { ...meta.drawers, [dateKey(Date.now())]: v },
+                  })
+                }
+              />
               <section className="panel balance">
                 <h2>Today at the counter</h2>
                 {metrics.map(([k, n]) => (
@@ -848,7 +1128,7 @@ export default function Counter() {
                   </div>
                 ))}
                 <div className="summaryrow">
-                  Net cash movement{" "}
+                  Collections less expenses{" "}
                   <b>{money(totals.payment - totals.expense)}</b>
                 </div>
                 <div className="actions">
@@ -883,9 +1163,12 @@ export default function Counter() {
           close={close}
           title={
             {
+              chooseName: "Choose customer",
+              batch: "Review this visit",
+              correctDemo: "Try a spoken correction",
               samples: "Try a voice example",
-              edit: "Entry details",
-              confirm: "Confirm this entry",
+              edit: tr("Entry details"),
+              confirm: tr("Confirm this entry"),
               detail: "Ledger entry",
               settings: "Ledger settings",
               reminder: "Payment reminder",
@@ -894,12 +1177,75 @@ export default function Counter() {
             }[modal]
           }
         >
+          {modal === "chooseName" &&
+            matches(draft.customer_name, people, meta.profiles).map((p) => (
+              <button
+                key={p.key}
+                onClick={() =>
+                  confirmEntry({ ...draft, customer_name: p.name })
+                }
+              >
+                {p.name} · {money(p.cents / 100)}
+              </button>
+            ))}
+          {modal === "batch" && (
+            <Batch
+              initial={batch}
+              rows={rows}
+              people={people}
+              profiles={meta.profiles}
+              commit={commitGroup}
+              lang={lang}
+              speak={localize}
+            />
+          )}
+          {modal === "correctDemo" && (
+            <>
+              <p>Fictional spoken correction · “Nahi, paanch sau rupaye.”</p>
+              <button
+                onClick={() =>
+                  confirmEntry({
+                    ...draft,
+                    amount_inr: 500,
+                    previousAmount: draft.amount_inr,
+                    correctionTranscript: "Nahi, paanch sau rupaye.",
+                  })
+                }
+              >
+                Review corrected ₹500
+              </button>
+            </>
+          )}
           {modal === "samples" && (
             <>
               <p>
                 Mock voice mode uses fictional transcripts. Choose a phrase to
                 try the ledger.
               </p>
+              <button
+                className="example"
+                onClick={() =>
+                  result({
+                    entries: [
+                      {
+                        type: "payment",
+                        customer_name: "Sunita",
+                        amount_inr: 300,
+                      },
+                      {
+                        type: "udhaar",
+                        customer_name: "Sunita",
+                        amount_inr: 180,
+                      },
+                    ],
+                    transcript:
+                      "Sunita ne 300 diye aur 180 ka tel udhaar liya.",
+                    fictional: true,
+                  })
+                }
+              >
+                Sunita · ₹300 payment + ₹180 credit
+              </button>
               {examples.map(
                 ([transcript, type, customer_name, amount_inr, note]) => (
                   <button
@@ -929,14 +1275,14 @@ export default function Counter() {
                 e.preventDefault();
                 if (
                   validAmount(draft.amount_inr) &&
-                  (draft.type === "expense" || draft.customer_name.trim())
+                  (!customerType(draft.type) || draft.customer_name.trim())
                 )
                   confirmEntry(draft);
               }}
             >
               {details && <p>{details}</p>}
               <label>
-                Entry type
+                {tr("Entry type")}
                 <select
                   value={draft.type}
                   onChange={(e) => setDraft({ ...draft, type: e.target.value })}
@@ -948,9 +1294,9 @@ export default function Counter() {
                   ))}
                 </select>
               </label>
-              {draft.type !== "expense" && (
+              {customerType(draft.type) && (
                 <label>
-                  Customer name
+                  {tr("Customer name")}
                   <input
                     required
                     maxLength={80}
@@ -968,7 +1314,7 @@ export default function Counter() {
                 </label>
               )}
               <label>
-                Amount (₹)
+                {tr("Amount (₹)")}
                 <input
                   type="number"
                   required
@@ -982,22 +1328,48 @@ export default function Counter() {
                 />
               </label>
               <label>
-                Note
+                {tr("Note")}
                 <input
                   maxLength={240}
                   value={draft.note}
                   onChange={(e) => setDraft({ ...draft, note: e.target.value })}
                 />
               </label>
+              {["expense", "payment"].includes(draft.type) && (
+                <label>
+                  Payment method
+                  <select
+                    value={draft.tender || ""}
+                    onChange={(e) =>
+                      setDraft({ ...draft, tender: e.target.value })
+                    }
+                  >
+                    <option value="">Unspecified</option>
+                    <option value="cash">Cash</option>
+                    <option value="upi">UPI</option>
+                  </select>
+                </label>
+              )}
+              {rows.some((r) => r.id === draft.id) && (
+                <label>
+                  Reason for correction
+                  <input
+                    required
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                  />
+                </label>
+              )}
               <button className="dark" type="submit">
-                Review entry
+                {tr("Review entry")}
               </button>
             </form>
           )}
           {["confirm", "detail"].includes(modal) && (
             <>
               <p>
-                {labels[draft.type]} · {draft.customer_name || "Shop"}{" "}
+                {uiLang === "en-IN" ? labels[draft.type] : ui[draft.type]} ·{" "}
+                {draft.customer_name || "Shop"}{" "}
                 {draft.customer_name &&
                 !people.some((p) => p.key === keyName(draft.customer_name))
                   ? " · New customer"
@@ -1019,6 +1391,20 @@ export default function Counter() {
                 </div>
               )}
               <h3>{money(Number(draft.amount_inr))}</h3>
+              {draft.correctionTranscript && (
+                <blockquote>
+                  Correction · {draft.correctionTranscript}
+                  <br />
+                  {money(+draft.previousAmount)} → {money(+draft.amount_inr)}
+                </blockquote>
+              )}
+              {draft.history?.map((h, i) => (
+                <p key={i}>
+                  Previously {h.previous.customer_name} ·{" "}
+                  {labels[h.previous.type]} · {money(h.previous.amount_inr)} ·{" "}
+                  {h.reason}
+                </p>
+              ))}
               {draft.note && <p>{draft.note}</p>}
               {draft.transcript && (
                 <blockquote>“{draft.transcript}”</blockquote>
@@ -1027,9 +1413,16 @@ export default function Counter() {
               {modal === "confirm" && (
                 <>
                   <p>{translated}</p>
+                  <button disabled={busy} onClick={() => record(draft)}>
+                    {recording
+                      ? "Stop correction"
+                      : busy
+                        ? "Processing…"
+                        : tr("Speak correction")}
+                  </button>
                   <button onClick={() => confirmEntry(draft)}>
                     <Volume2 size={17} />
-                    Replay confirmation
+                    {tr("Replay confirmation")}
                   </button>
                 </>
               )}
@@ -1037,7 +1430,7 @@ export default function Counter() {
                 {modal === "confirm" && (
                   <button className="dark" onClick={save}>
                     <Check size={17} />
-                    Save entry
+                    {tr("Save entry")}
                   </button>
                 )}
                 <button
@@ -1046,7 +1439,7 @@ export default function Counter() {
                     setModal("edit");
                   }}
                 >
-                  Edit
+                  {tr("Edit")}
                 </button>
                 {modal === "detail" && (
                   <button onClick={() => setModal("delete")}>
@@ -1101,10 +1494,10 @@ export default function Counter() {
               <p>
                 {live
                   ? "Sarvam processes short recordings and speaks confirmations."
-                  : "Demo mode uses fictional sample transcripts and a recorded Hindi sample. Other read-backs use an available device voice."}
+                  : "Demo mode uses fictional sample transcripts and a recorded Hindi sample. Other read-backs use a matching device voice or synthesized demo speech."}
               </p>
               <label>
-                Confirmation & reminder language
+                Confirmation & default customer language
                 <select
                   value={lang}
                   onChange={(e) => {
@@ -1118,12 +1511,32 @@ export default function Counter() {
                   }}
                 >
                   {Object.entries(langs)
-                    .filter(([k]) => live || k === "hi-IN")
+
                     .map(([k, v]) => (
                       <option key={k} value={k}>
                         {v}
                       </option>
                     ))}
+                </select>
+              </label>
+              <label>
+                Navigation language
+                <select
+                  value={uiLang}
+                  onChange={(e) => {
+                    setUiLang(e.target.value);
+                    localStorage.setItem(
+                      "hisaabbolo-ui-language",
+                      e.target.value,
+                    );
+                  }}
+                >
+                  <option value="en-IN">English</option>
+                  {Object.entries(langs).map(([k, v]) => (
+                    <option value={k} key={k}>
+                      {v}
+                    </option>
+                  ))}
                 </select>
               </label>
               <p>
@@ -1154,7 +1567,7 @@ export default function Counter() {
               <button
                 className="dark"
                 onClick={async () => {
-                  if (await persist([])) {
+                  if (await persist([], { profiles: {}, drawers: {} })) {
                     close();
                     setCustomer("");
                   }

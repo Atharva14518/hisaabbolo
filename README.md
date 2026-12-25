@@ -22,9 +22,9 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open http://localhost:3000. With no credentials the app runs on this browser’s local storage. The ₹500 sample has recorded Hindi audio. Other demo confirmations use a Hindi device voice when one is installed. Demo mode uses supplied transcripts and does not transcribe a visitor’s microphone.
+Open http://localhost:3000. With no credentials the app runs on this browser’s local storage. The ₹500 sample has recorded Hindi audio. Other demo confirmations use the selected language’s device voice or server-generated demo speech. Demo mode uses supplied transcripts and does not transcribe a visitor’s microphone.
 
-For live mode set **SARVAM_API_KEY** in the server environment and restart. Use HTTPS or localhost for microphone access. Tap **Record entry**, speak, and tap Stop. Capture ends at 25 seconds. Service or microphone errors lead to manual review. No audio recording is retained by the ledger. The transaction retains the transcript. The language setting applies to confirmations, reminders, balance answers and spoken summaries. Live mode targets Hindi, Marathi, Bengali, Tamil and Telugu. Each language needs real-device testing before a hackathon points claim.
+For live mode set **SARVAM_API_KEY** in the server environment and restart. Use HTTPS or localhost for microphone access. Tap **Record entry**, speak, and tap Stop. Capture ends at 25 seconds. Service or microphone errors lead to manual review. Counter microphone recordings are transient. The Offline drafts tool separately retains a clip when requested. The transaction retains the transcript. The language setting applies to confirmations, reminders, balance answers and spoken summaries. The eight supported language options are listed below. Each language needs real-device testing before a hackathon points claim.
 
 ### Optional Supabase persistence
 
@@ -57,7 +57,7 @@ Browser microphone → server route → Saaras transcript → Sarvam 105B struct
 
 The Next.js App Router UI lives in [app/page.js](app/page.js), with responsive styles in [app/style.css](app/style.css). [lib/ledger.mjs](lib/ledger.mjs) computes totals using integer paise. [lib/repository.mjs](lib/repository.mjs) handles persistence. [lib/voice.mjs](lib/voice.mjs) sends server-side API requests through [the voice route](app/api/voice/route.js).
 
-Browser checks cover mobile and desktop layouts, sample confirmation, manual entry, edits, saved balances after reload, reminders and day summary. The public video records the demo path. Open validation includes real Sarvam calls across the language selector, noisy-counter audio on a physical phone, Supabase with a provisioned project, and interviews with shopkeepers about names and spoken amounts. Notebook-photo import remains optional after these checks.
+Browser checks cover mobile and desktop layouts, sample confirmation, manual entry, edits, saved balances after reload, reminders and day summary. The public video records the demo path. Open validation includes real Sarvam calls across the language selector, noisy-counter audio on a physical phone, Supabase with a provisioned project, and interviews with shopkeepers about names and spoken amounts. Live notebook accuracy also needs a physical-page trial.
 
 ## Milestone checklist
 
@@ -67,3 +67,13 @@ Browser checks cover mobile and desktop layouts, sample confirmation, manual ent
 - [ ] M4 · Translation, Bulbul, query and day summary routes implemented. Verify real confirmation speech and reminder text per language before counting points.
 - [ ] M5 · Responsive layouts, demo data, manual fallback, local persistence and browser checks complete. Noisy-shop trial pending.
 - [x] M6 · Public demo link, setup instructions, screenshot and narrated demo published. Organizer submission is separate.
+
+## Counter workflows
+
+- **Mixed visit** · Under Try voice demo choose Sunita’s ₹300 payment and ₹180 credit purchase. Review the two rows and projected balance, then confirm once. Stable entry IDs keep retries from posting the visit twice.
+- **Customer accounts** · Inspect the running arithmetic, set a spoken nickname and preferred language, and copy a bilingual statement. Corrections to existing entries retain the previous values and the reason.
+- **Follow-ups** · Schedule a date and optional promised amount, mark a reminder, and record a separately confirmed payment. A partial payment against a promise leaves the remainder scheduled.
+- **Notebook** · Review a fictional sample or enter lines beside a local photograph. Live mode submits JPEG/PNG images to Sarvam Document AI. Every row needs approval; opening balances stay separate from current sales. [Document AI extract API](https://docs.sarvam.ai/api-reference/doc-ai/job/extract)
+- **Day summary** · Enter opening and closing cash (or dictate the count in live mode). Cash sales, payments, expenses and withdrawals reconcile the drawer. UPI stays outside the calculation. Unclassified payment methods block closing.
+- **Drafts** · After the first online load, the service worker supports reopening the counter offline. Text and deliberately retained audio clips stay in this browser’s IndexedDB. Review manually or request live processing after reconnection. Drafts never affect balances before confirmation.
+- **Languages** · Hindi, Marathi, Bengali, Tamil, Telugu, Kannada, Gujarati and Punjabi have localized counter controls, transaction labels, statements, reminder templates and read-back text. The app-language selector changes navigation and the default confirmation language. A customer preference overrides the reminder language. Some secondary tools use English. Demo confirmations use a matching device voice or eSpeak NG. Real mode uses Sarvam Translate and Bulbul. Native-speaker review and live provider checks are separate from demo verification.
