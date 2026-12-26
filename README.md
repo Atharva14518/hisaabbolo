@@ -2,7 +2,7 @@
 
 **Bolo, hisaab ho gaya.** A voice-first udhaar ledger for a kirana counter. A shopkeeper can speak a credit sale, hear the amount and customer read back, correct it, and explicitly save. Each customer’s balance comes from their confirmed entries.
 
-[Open the live counter](https://hisaabbolo.vercel.app) · [Watch the 90-second demo](https://hisaabbolo.vercel.app/demo.mp4)
+[Open the live counter](https://hisaabbolo.vercel.app)
 
 ![HisaabBolo counter with fictional customer balances](docs/counter.png)
 
@@ -57,16 +57,7 @@ Browser microphone → server route → Saaras transcript → Sarvam 105B struct
 
 The Next.js App Router UI lives in [app/page.js](app/page.js), with responsive styles in [app/style.css](app/style.css). [lib/ledger.mjs](lib/ledger.mjs) computes totals using integer paise. [lib/repository.mjs](lib/repository.mjs) handles persistence. [lib/voice.mjs](lib/voice.mjs) sends server-side API requests through [the voice route](app/api/voice/route.js).
 
-Browser checks cover mobile and desktop layouts, sample confirmation, manual entry, edits, saved balances after reload, reminders and day summary. The public video records the demo path. Open validation includes real Sarvam calls across the language selector, noisy-counter audio on a physical phone, Supabase with a provisioned project, and interviews with shopkeepers about names and spoken amounts. Live notebook accuracy also needs a physical-page trial.
-
-## Milestone checklist
-
-- [x] M1 · Counter and HTTPS deployment.
-- [ ] M2 · Saaras route implemented. Physical-phone Hinglish transcription test pending.
-- [x] M3 · Structured extraction validation, manual correction, confirmed save and customer history. Unit checks use simulated provider responses.
-- [ ] M4 · Translation, Bulbul, query and day summary routes implemented. Verify real confirmation speech and reminder text per language before counting points.
-- [ ] M5 · Responsive layouts, demo data, manual fallback, local persistence and browser checks complete. Noisy-shop trial pending.
-- [x] M6 · Public demo link, setup instructions, screenshot and narrated demo published. Organizer submission is separate.
+Browser checks cover mobile and desktop layouts, sample confirmation, manual entry, edits, saved balances after reload, reminders and day summary. Open validation includes real Sarvam calls across the language selector, noisy-counter audio on a physical phone, Supabase with a provisioned project, and interviews with shopkeepers about names and spoken amounts. Live notebook accuracy also needs a physical-page trial.
 
 ## Counter workflows
 
