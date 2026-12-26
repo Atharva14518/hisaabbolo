@@ -22,7 +22,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open http://localhost:3000. With no credentials the app runs on this browser’s local storage. The ₹500 sample has recorded Hindi audio. Other demo confirmations use the selected language’s device voice or server-generated demo speech. Demo mode uses supplied transcripts and does not transcribe a visitor’s microphone.
+Open http://localhost:3000. With no credentials the app runs on this browser’s local storage. The ₹500 sample has recorded Hindi audio. Other demo confirmations use the selected language’s device voice or server-generated demo speech. Record entry uses your microphone. Without a Sarvam key the counter uses browser dictation when available, then opens the transcript for manual review. If dictation is unavailable, record a clip, play it back and enter the details. Try voice demo opens separate fictional examples.
 
 For live mode set **SARVAM_API_KEY** in the server environment and restart. Use HTTPS or localhost for microphone access. Tap **Record entry**, speak, and tap Stop. Capture ends at 25 seconds. Service or microphone errors lead to manual review. Counter microphone recordings are transient. The Offline drafts tool separately retains a clip when requested. The transaction retains the transcript. The language setting applies to confirmations, reminders, balance answers and spoken summaries. The eight supported language options are listed below. Each language needs real-device testing before a hackathon points claim.
 

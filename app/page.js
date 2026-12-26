@@ -1,4 +1,5 @@
 "use client";
+import { dictatedFields } from "../lib/dictation.mjs";
 import { useState, useEffect, useRef } from "react";
 import {
   BookOpen,
@@ -145,6 +146,14 @@ export default function Counter() {
   const repository = useRef(null),
     writing = useRef(false),
     recordEpoch = useRef(0);
+  const recognition = useRef(null);
+  const [voiceClip, setVoiceClip] = useState("");
+  useEffect(
+    () => () => {
+      if (voiceClip) URL.revokeObjectURL(voiceClip);
+    },
+    [voiceClip],
+  );
   const recorder = useRef(null),
     timer = useRef(null),
     audio = useRef(null),
@@ -253,6 +262,7 @@ export default function Counter() {
     cancelRecord();
     stopAudio();
     setModal("");
+    setVoiceClip("");
     setBusy(false);
     setTranslated("");
     setDetails("");
@@ -261,6 +271,8 @@ export default function Counter() {
   }
   function cancelRecord() {
     recordEpoch.current++;
+    recognition.current?.abort();
+    recognition.current = null;
     clearTimeout(timer.current);
     const r = recorder.current;
     if (r?.state === "recording") r.stop();
@@ -476,14 +488,68 @@ export default function Counter() {
     }
     confirmEntry(entry);
   }
-  async function record(fix = null) {
+  async function record(fix = null, clipOnly = false) {
     if (recording) {
-      recorder.current?.stop();
+      if (recognition.current) recognition.current.stop();
+      else recorder.current?.stop();
       return;
     }
-    if (!live) {
-      setModal(fix?.type ? "correctDemo" : "samples");
-      return;
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!live && !clipOnly && SpeechRecognition) {
+      const id = ++recordEpoch.current;
+      const session = new SpeechRecognition();
+      recognition.current = session;
+      session.lang = lang;
+      session.interimResults = false;
+      let words = "",
+        failure = "";
+      session.onresult = (e) => {
+        words = Array.from(e.results, (r) => r[0].transcript)
+          .join(" ")
+          .trim();
+      };
+      session.onerror = (e) => {
+        failure = e.error;
+      };
+      session.onend = () => {
+        if (id !== recordEpoch.current) return;
+        recognition.current = null;
+        clearTimeout(timer.current);
+        setRecording(false);
+        if (words) {
+          const parsed = dictatedFields(words);
+          manual(
+            fix?.type
+              ? {
+                  ...fix,
+                  amount_inr: parsed.amount_inr,
+                  correctionTranscript: words,
+                }
+              : parsed,
+          );
+          setDetails(
+            "Browser dictation · Check the words, amount and customer before saving.",
+          );
+        } else {
+          setMsg(
+            failure === "not-allowed"
+              ? "Microphone access was denied. Allow it in your browser’s site settings and retry."
+              : "Browser dictation could not transcribe this clip. Record audio below to listen back and enter the details.",
+          );
+        }
+      };
+      try {
+        session.start();
+        setMsg("");
+        setRecording(true);
+        timer.current = setTimeout(() => {
+          if (recognition.current === session) session.stop();
+        }, 25000);
+        return;
+      } catch {
+        recognition.current = null;
+      }
     }
     correction.current = fix?.type ? fix : null;
     const current = ++recordEpoch.current;
@@ -510,6 +576,16 @@ export default function Counter() {
         setBusy(true);
         let transcript = "";
         try {
+          if (!live) {
+            const clip = new Blob(parts, { type: r.mimeType });
+            if (!clip.size) throw Error("No audio captured.");
+            manual(fix?.type ? fix : {});
+            setVoiceClip(URL.createObjectURL(clip));
+            setDetails(
+              "Your microphone recording · Listen back and enter the details.",
+            );
+            return;
+          }
           const form = new FormData();
           form.set(
             "file",
@@ -848,6 +924,9 @@ export default function Counter() {
           {msg && (
             <div className="notice" role="status">
               {msg}
+              {!live && msg.includes("Record audio below") && (
+                <button onClick={() => record(null, true)}>Record audio</button>
+              )}
               <button
                 className="icon"
                 onClick={() => setMsg("")}
@@ -885,7 +964,9 @@ export default function Counter() {
                     <AudioLines size={17} />
                     VOICE ENTRY
                   </div>
-                  <h2>Bolo, <em>hisaab ho gaya.</em></h2>
+                  <h2>
+                    Bolo, <em>hisaab ho gaya.</em>
+                  </h2>
                   <p>
                     Record a sale or payment. Check the read-back before saving.
                   </p>
@@ -896,9 +977,7 @@ export default function Counter() {
                         ? "Stop recording"
                         : busy
                           ? "Processing…"
-                          : live
-                            ? tr("Record entry")
-                            : tr("Try voice demo")}
+                          : tr("Record entry")}
                     </button>
                     {recording || busy ? (
                       <button onClick={cancelRecord}>
@@ -909,6 +988,11 @@ export default function Counter() {
                       <button onClick={() => manual()}>
                         <Keyboard size={18} />
                         {tr("Type instead")}
+                      </button>
+                    )}
+                    {!live && !recording && !busy && (
+                      <button onClick={() => setModal("samples")}>
+                        {tr("Try voice demo")}
                       </button>
                     )}
                   </div>
@@ -1269,6 +1353,7 @@ export default function Counter() {
               onSubmit={(e) => {
                 e.preventDefault();
                 if (
+                  Object.hasOwn(labels, draft.type) &&
                   validAmount(draft.amount_inr) &&
                   (!customerType(draft.type) || draft.customer_name.trim())
                 )
@@ -1276,12 +1361,18 @@ export default function Counter() {
               }}
             >
               {details && <p>{details}</p>}
+              {voiceClip && <audio controls src={voiceClip} />}{" "}
+              {draft.transcript && <blockquote>{draft.transcript}</blockquote>}
               <label>
                 {tr("Entry type")}
                 <select
+                  required
                   value={draft.type}
                   onChange={(e) => setDraft({ ...draft, type: e.target.value })}
                 >
+                  <option value="" disabled>
+                    Choose entry type
+                  </option>
                   {Object.entries(labels).map(([k, v]) => (
                     <option key={k} value={k}>
                       {v}
