@@ -357,6 +357,7 @@ export function Batch({
     lines.length > 0 &&
     lines.every(
       (r) =>
+        Object.hasOwn(labels, r.type) &&
         validAmount(r.amount_inr) &&
         (!customerType(r.type) || r.customer_name?.trim()) &&
         matches(r.customer_name, people, profiles).length < 2,
@@ -385,6 +386,9 @@ export function Batch({
               value={r.type}
               onChange={(e) => patch(i, { type: e.target.value })}
             >
+              <option value="" disabled>
+                Choose type
+              </option>
               {Object.entries(labels).map(([k, v]) => (
                 <option value={k} key={k}>
                   {v}

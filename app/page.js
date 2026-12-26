@@ -1,5 +1,5 @@
 "use client";
-import { dictatedFields } from "../lib/dictation.mjs";
+import { dictatedFields, dictatedVisit } from "../lib/dictation.mjs";
 import { useState, useEffect, useRef } from "react";
 import {
   BookOpen,
@@ -518,19 +518,31 @@ export default function Counter() {
         clearTimeout(timer.current);
         setRecording(false);
         if (words) {
-          const parsed = dictatedFields(words);
-          manual(
-            fix?.type
-              ? {
-                  ...fix,
-                  amount_inr: parsed.amount_inr,
-                  correctionTranscript: words,
-                }
-              : parsed,
-          );
-          setDetails(
-            "Browser dictation · Check the words, amount and customer before saving.",
-          );
+          if (fix?.type) {
+            const { amount_inr } = dictatedFields(words);
+            const updated = {
+              ...fix,
+              amount_inr,
+              previousAmount: fix.amount_inr,
+              correctionTranscript: words,
+            };
+            if (validAmount(amount_inr)) confirmEntry(updated);
+            else manual(updated);
+          } else {
+            const entries = dictatedVisit(words);
+            const first = entries[0];
+            if (entries.length > 1) reviewBatch(entries);
+            else if (
+              first.type &&
+              validAmount(first.amount_inr) &&
+              (!customerType(first.type) || first.customer_name)
+            )
+              confirmEntry(first);
+            else {
+              manual(first);
+              setDetails("Check the missing details from your recording.");
+            }
+          }
         } else {
           setMsg(
             failure === "not-allowed"
