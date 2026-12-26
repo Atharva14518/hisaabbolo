@@ -1,0 +1,366 @@
+:root {
+  --ink: #212323;
+  --mute: #68675f;
+  --cream: #f8f6ed;
+  --line: #d8d4c8;
+  --green: #213da0;
+  --blue: #213da0;
+  --paper: #fffdf5;
+  --display: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --figures: "IBM Plex Mono", monospace;
+}
+body {
+  background: var(--cream);
+  color: var(--ink);
+}
+h1,
+h2,
+h3,
+.brand,
+.heroActions,
+.metrics b,
+.receivables strong {
+  font-family: var(--display);
+}
+h1 {
+  font-size: clamp(2.2rem, 4vw, 3.7rem);
+  letter-spacing: -0.035em;
+  line-height: 1;
+  font-weight: 720;
+}
+aside {
+  background: #232a35;
+  color: white;
+  border: 0;
+}
+.brand {
+  font-size: 24px;
+  letter-spacing: -1.3px;
+}
+.brand i {
+  color: #ffd055;
+}
+.brand > span,
+.shopicon {
+  background: transparent;
+  color: #ffd055;
+}
+.navlabel,
+.date,
+.eyebrow,
+.sample,
+.mode {
+  font-family: var(--figures);
+  font-weight: 500;
+}
+.navlabel {
+  color: #aeb6c2;
+  text-transform: uppercase;
+}
+.shop small {
+  color: #bdc4ce;
+}
+.shop {
+  border-color: #4b515a;
+}
+nav button,
+.sideEnd > button {
+  color: #dbe0e5;
+  border-radius: 4px;
+}
+nav button.active,
+nav button:hover,
+.sideEnd > button:hover {
+  color: white;
+  background: #384456;
+  box-shadow: none;
+}
+nav button.active {
+  box-shadow: inset 3px 0 #ffd055;
+}
+header {
+  background: var(--cream);
+  border-bottom: 1px solid var(--line);
+}
+button,
+a.dark,
+input,
+select,
+.headcontrols select,
+.mode {
+  border-radius: 4px;
+}
+.dark,
+a.dark,
+.heroActions button:first-child {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: white;
+}
+.dark:hover,
+a.dark:hover,
+.heroActions button:first-child:hover {
+  background: #152d80;
+}
+.content {
+  max-width: 1460px;
+}
+.pageHead {
+  align-items: flex-end;
+}
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr) minmax(225px, 30%);
+  background: #243e9b;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: clamp(24px, 3vw, 44px);
+  gap: 32px;
+}
+.hero:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(#fff4 0.7px, transparent 0.8px);
+  background-size: 5px 5px;
+  mask-image: linear-gradient(115deg, transparent 36%, black 90%);
+}
+.eyebrow {
+  color: #ffda73;
+}
+.hero h2 {
+  font-size: clamp(2.3rem, 3.8vw, 3.8rem);
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  font-weight: 620;
+  margin: 16px 0 13px;
+}
+.hero h2 em {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  color: #fff2bd;
+  white-space: nowrap;
+  letter-spacing: -0.055em;
+}
+.hero p {
+  color: #e6eaff;
+}
+.heroActions button:first-child {
+  background: #ffce58;
+  border-color: #ffce58;
+  color: #252323;
+}
+.heroActions button:first-child:hover {
+  background: #ffdc86;
+}
+.heroActions button + button {
+  border-color: #8998ce;
+  color: white;
+}
+.heroActions button + button:hover {
+  background: #344da1;
+}
+.receivables {
+  position: relative;
+  padding: 24px 20px 28px;
+  border: 0;
+  background: #fff9e3;
+  color: #252323;
+  transform: rotate(2deg);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 96%,
+    96% 100%,
+    92% 96%,
+    88% 100%,
+    84% 96%,
+    80% 100%,
+    76% 96%,
+    72% 100%,
+    68% 96%,
+    64% 100%,
+    60% 96%,
+    56% 100%,
+    52% 96%,
+    48% 100%,
+    44% 96%,
+    40% 100%,
+    36% 96%,
+    32% 100%,
+    28% 96%,
+    24% 100%,
+    20% 96%,
+    16% 100%,
+    12% 96%,
+    8% 100%,
+    4% 96%,
+    0 100%
+  );
+}
+.receivables > div {
+  color: #524f41;
+  font-family: var(--figures);
+  font-size: 0.76rem;
+  border-bottom: 1px dashed #ada997;
+  padding-bottom: 9px;
+}
+.receivables strong {
+  font-size: clamp(2rem, 3vw, 3.2rem);
+  letter-spacing: -0.03em;
+}
+.receivables p {
+  color: #565449;
+}
+.receivables button {
+  color: var(--blue);
+}
+.quicktools {
+  gap: 0;
+  border-bottom: 1px solid var(--line);
+  margin: 0;
+}
+.quicktools button {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 15px 12px;
+}
+.quicktools button + button {
+  border-left: 1px solid var(--line);
+}
+.quicktools svg,
+.link {
+  color: var(--blue);
+}
+.quicktools b {
+  background: #e8e9f0;
+  color: #303e79;
+}
+.sectionTitle h2,
+.panelhead h2,
+.workpanel h2 {
+  font-size: 1.4rem;
+  letter-spacing: -0.025em;
+}
+.metrics {
+  gap: 0;
+  border-block: 2px solid var(--ink);
+  background: var(--paper);
+}
+.metrics article {
+  border: none;
+  border-radius: 0;
+  background: none;
+}
+.metrics article + article {
+  border-left: 1px solid var(--line);
+}
+.metrics b {
+  font-size: clamp(1.65rem, 3vw, 2.8rem);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+.panel {
+  background: var(--paper);
+  border-radius: 3px;
+  border-top: 2px solid #35393d;
+}
+.panelhead {
+  border-bottom: 1px solid #bcb9ad;
+}
+.entry,
+.person {
+  border-color: #dfdbce;
+}
+.amount,
+.person > strong,
+.summaryrow b {
+  font-family: var(--figures);
+}
+.avatar {
+  background: #e9eafa;
+  color: #344184;
+  border-radius: 4px;
+}
+.entry:hover,
+.person:hover {
+  background: #f4f1e5;
+}
+.workpanel pre,
+dialog blockquote {
+  background: #f5f1e3;
+  color: #413f35;
+  border-left: 3px solid #be7849;
+}
+dialog {
+  background: var(--paper);
+  border-radius: 6px;
+  border-top: 5px solid var(--blue);
+}
+@media (max-width: 800px) {
+  aside {
+    top: 0;
+  }
+}
+@media (max-width: 600px) {
+  .hero {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 21px;
+  }
+  .hero h2 {
+    font-size: 2.3rem;
+  }
+  .hero p {
+    font-size: 0.83rem;
+  }
+  .receivables {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 2px 10px;
+    transform: none;
+    padding: 12px 13px 17px;
+  }
+  .receivables > div {
+    border: none;
+    padding: 0;
+  }
+  .receivables > div svg {
+    display: none;
+  }
+  .receivables strong {
+    grid-column: 2;
+    grid-row: 1/3;
+    font-size: 1.9rem;
+    margin: 0;
+  }
+  .receivables p {
+    grid-column: 1;
+  }
+  .receivables button {
+    grid-column: 1/-1;
+    font-size: 0.75rem;
+    min-height: 36px;
+    padding: 4px 0;
+  }
+  .quicktools button {
+    padding: 10px 5px;
+    min-height: 74px;
+  }
+  .metrics article {
+    padding: 12px 8px;
+  }
+  .metrics b {
+    font-size: 1.6rem;
+  }
+  .panelhead h2,
+  .sectionTitle h2 {
+    font-size: 1.1rem;
+  }
+}

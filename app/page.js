@@ -735,7 +735,7 @@ export default function Counter() {
           </span>
           Hisaab<i>Bolo</i>
         </div>
-        <div className="navlabel">WORKSPACE</div>
+        <div className="navlabel">Shop ledger</div>
         <nav aria-label="Main navigation">
           {pages.map(([n, I]) => (
             <button
@@ -883,13 +883,11 @@ export default function Counter() {
                 <div>
                   <div className="eyebrow">
                     <AudioLines size={17} />
-                    YOUR DAILY LEDGER
+                    VOICE ENTRY
                   </div>
-                  <h2>Keep your counter moving.</h2>
+                  <h2>Bolo, <em>hisaab ho gaya.</em></h2>
                   <p>
-                    Say the entry. We’ll read it back.
-                    <br />
-                    You check it, then save.
+                    Record a sale or payment. Check the read-back before saving.
                   </p>
                   <div className="heroActions">
                     <button onClick={() => record()} disabled={!ready || busy}>
@@ -923,7 +921,7 @@ export default function Counter() {
                   <strong>
                     {money(pending.reduce((sum, p) => sum + p.cents, 0) / 100)}
                   </strong>
-                  <p>{pending.length} customers with a pending balance</p>
+                  <p>{pending.length} customer accounts</p>
                   <button onClick={() => nav("Customers")}>
                     View customer accounts <ChevronRight size={16} />
                   </button>
