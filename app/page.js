@@ -99,6 +99,7 @@ function Dialog({ title, close, children }) {
   }, []);
   return (
     <dialog
+      aria-label={title}
       ref={ref}
       onCancel={(e) => {
         e.preventDefault();
@@ -113,23 +114,6 @@ function Dialog({ title, close, children }) {
       </div>
       {children}
     </dialog>
-  );
-}
-function LedgerArt() {
-  return (
-    <div className="art" aria-hidden="true">
-      <div className="halo" />
-      <div className="book">
-        <div className="binding" />
-        <div className="bookLabel">
-          <BookOpen size={22} />
-          <b>बही खाता</b>
-          <i>HISAAB • LEDGER</i>
-        </div>
-        <div className="ribbon" />
-      </div>
-      <div className="pencil" />
-    </div>
   );
 }
 export default function Counter() {
@@ -752,10 +736,11 @@ export default function Counter() {
           Hisaab<i>Bolo</i>
         </div>
         <div className="navlabel">WORKSPACE</div>
-        <nav>
+        <nav aria-label="Main navigation">
           {pages.map(([n, I]) => (
             <button
               key={n}
+              aria-current={page === n ? "page" : undefined}
               className={page === n ? "active" : ""}
               onClick={() => nav(n)}
             >
@@ -805,7 +790,7 @@ export default function Counter() {
               <Menu />
             </button>
             <BookMarked size={17} /> Workspace <span>/</span>
-            <b>{page}</b>
+            <b>{ui[page] || page}</b>
           </div>
           <div className="headcontrols">
             <select
@@ -898,13 +883,13 @@ export default function Counter() {
                 <div>
                   <div className="eyebrow">
                     <AudioLines size={17} />
-                    VOICE ENTRY
+                    YOUR DAILY LEDGER
                   </div>
-                  <h2>Bolo, hisaab ho gaya.</h2>
+                  <h2>Keep your counter moving.</h2>
                   <p>
-                    Speak a sale, payment or expense.
+                    Say the entry. We’ll read it back.
                     <br />
-                    Check the details before you save.
+                    You check it, then save.
                   </p>
                   <div className="heroActions">
                     <button onClick={() => record()} disabled={!ready || busy}>
@@ -930,7 +915,19 @@ export default function Counter() {
                     )}
                   </div>
                 </div>
-                <LedgerArt />
+                <div className="receivables">
+                  <div>
+                    <span>Outstanding credit</span>
+                    <UsersRound size={18} />
+                  </div>
+                  <strong>
+                    {money(pending.reduce((sum, p) => sum + p.cents, 0) / 100)}
+                  </strong>
+                  <p>{pending.length} customers with a pending balance</p>
+                  <button onClick={() => nav("Customers")}>
+                    View customer accounts <ChevronRight size={16} />
+                  </button>
+                </div>
               </section>
               <div className="quicktools">
                 <button onClick={() => nav("Follow-ups")}>

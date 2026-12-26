@@ -1,4 +1,4 @@
-const cacheName = "hisaabbolo-shell-v1";
+const cacheName = "hisaabbolo-shell-v2";
 self.addEventListener("install", (event) =>
   event.waitUntil(
     (async () => {
